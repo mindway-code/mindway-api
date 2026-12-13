@@ -28,6 +28,11 @@ import type {
   UpsertAnamnesisMotorDevelopmentDTO,
   UpsertAnamnesisRoutineDTO,
 } from "./anamnesis.types.js";
+import { createChildActivityEvent } from "../../../../infra/database/repositories/childActivity.repository.js";
+
+async function recordChange(params: { requesterId: string; childId: string }, action: "CREATED" | "UPDATED" | "DELETED", section: string) {
+  await createChildActivityEvent({ childId: params.childId, actorUserId: params.requesterId, area: "ANAMNESIS", action, section });
+}
 
 async function ensureCanAccessChild(params: { requesterId: string; requesterRole: UserRole; childId: string }) {
   const { requesterId, requesterRole, childId } = params;
@@ -48,8 +53,9 @@ export async function createAnamnesisService(params: { requesterId: string; requ
 
   const existing = await getAnamnesisByChildId(params.childId);
   if (existing) return existing;
-
-  return createAnamnesis(params.childId);
+  const created = await createAnamnesis(params.childId);
+  await recordChange(params, "CREATED", "ANAMNESIS");
+  return created;
 }
 
 export async function updateGeneralNotesService(params: {
@@ -64,7 +70,9 @@ export async function updateGeneralNotesService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   const generalNotes = params.dto.generalNotes ?? null;
-  return updateGeneralNotes(existing.id, generalNotes);
+  const updated = await updateGeneralNotes(existing.id, generalNotes);
+  await recordChange(params, "UPDATED", "GENERAL_NOTES");
+  return updated;
 }
 
 export async function upsertBirthService(params: {
@@ -78,6 +86,7 @@ export async function upsertBirthService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertBirth(existing.id, params.dto);
+  await recordChange(params, existing.birth ? "UPDATED" : "CREATED", "BIRTH");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -90,6 +99,7 @@ export async function deleteBirthService(params: { requesterId: string; requeste
 
   if (!existing.birth) return;
   await deleteBirth(existing.id);
+  await recordChange(params, "DELETED", "BIRTH");
 }
 
 export async function upsertMotorDevelopmentService(params: {
@@ -103,6 +113,7 @@ export async function upsertMotorDevelopmentService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertMotorDevelopment(existing.id, params.dto);
+  await recordChange(params, existing.motorDevelopment ? "UPDATED" : "CREATED", "MOTOR_DEVELOPMENT");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -115,6 +126,7 @@ export async function deleteMotorDevelopmentService(params: { requesterId: strin
 
   if (!existing.motorDevelopment) return;
   await deleteMotorDevelopment(existing.id);
+  await recordChange(params, "DELETED", "MOTOR_DEVELOPMENT");
 }
 
 export async function upsertLanguageCommunicationService(params: {
@@ -128,6 +140,7 @@ export async function upsertLanguageCommunicationService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertLanguageCommunication(existing.id, params.dto);
+  await recordChange(params, existing.languageCommunication ? "UPDATED" : "CREATED", "LANGUAGE_COMMUNICATION");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -140,6 +153,7 @@ export async function deleteLanguageCommunicationService(params: { requesterId: 
 
   if (!existing.languageCommunication) return;
   await deleteLanguageCommunication(existing.id);
+  await recordChange(params, "DELETED", "LANGUAGE_COMMUNICATION");
 }
 
 export async function upsertHealthService(params: {
@@ -153,6 +167,7 @@ export async function upsertHealthService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertHealth(existing.id, params.dto);
+  await recordChange(params, existing.health ? "UPDATED" : "CREATED", "HEALTH");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -165,6 +180,7 @@ export async function deleteHealthService(params: { requesterId: string; request
 
   if (!existing.health) return;
   await deleteHealth(existing.id);
+  await recordChange(params, "DELETED", "HEALTH");
 }
 
 export async function upsertBehaviorService(params: {
@@ -178,6 +194,7 @@ export async function upsertBehaviorService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertBehavior(existing.id, params.dto);
+  await recordChange(params, existing.behavior ? "UPDATED" : "CREATED", "BEHAVIOR");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -190,6 +207,7 @@ export async function deleteBehaviorService(params: { requesterId: string; reque
 
   if (!existing.behavior) return;
   await deleteBehavior(existing.id);
+  await recordChange(params, "DELETED", "BEHAVIOR");
 }
 
 export async function upsertRoutineService(params: {
@@ -203,6 +221,7 @@ export async function upsertRoutineService(params: {
   if (!existing) throw notFound("Anamnesis not found");
 
   await upsertRoutine(existing.id, params.dto);
+  await recordChange(params, existing.routine ? "UPDATED" : "CREATED", "ROUTINE");
   const updated = await getAnamnesisByChildId(params.childId);
   if (!updated) throw notFound("Anamnesis not found");
   return updated;
@@ -215,6 +234,7 @@ export async function deleteRoutineService(params: { requesterId: string; reques
 
   if (!existing.routine) return;
   await deleteRoutine(existing.id);
+  await recordChange(params, "DELETED", "ROUTINE");
 }
 
 export default {

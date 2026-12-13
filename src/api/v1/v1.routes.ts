@@ -15,6 +15,7 @@ import anamnesisRoutes from "./modules/anamnesis/anamnesis.routes.js";
 import associationChildrenRoutes from "./modules/associationChildren/associationChildren.routes.js";
 import reportsChildrenRoutes from "./modules/reportsChildren/reportsChildren.routes.js";
 import mfaRoutes from "./modules/mfa/mfa.routes.js";
+import childActivityRoutes from "./modules/childActivity/childActivity.routes.js";
 
 export const v1Routes = Router();
 
@@ -29,6 +30,7 @@ v1Routes.use(socialNetworkRoutes);
 v1Routes.use(socialNetworkUserRoutes);
 v1Routes.use(messagesRoutes);
 v1Routes.use(associationChildrenRoutes);
+v1Routes.use(childActivityRoutes);
 v1Routes.use(childrenRoutes);
 v1Routes.use(anamnesisRoutes);
 v1Routes.use(reportsChildrenRoutes);

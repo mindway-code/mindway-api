@@ -234,6 +234,7 @@ model Child {
 
   associatedUsers AssociationChild[]
   reports         ReportsChild[]
+  activityEvents  ChildActivityEvent[]
 
   @@index([responsibleId])
   @@index([secondaryResponsibleId])
@@ -363,6 +364,27 @@ model SecurityAuditEvent {
   @@index([eventType, createdAt])
   @@index([resourceType, resourceId])
   @@map("security_audit_events")
+}
+
+model ChildActivityEvent {
+  id          String              @id @default(uuid()) @db.Uuid
+  childId     String              @map("child_id") @db.Uuid
+  actorUserId String              @map("actor_user_id") @db.Uuid
+  actorName   String              @map("actor_name")
+  actorRole   UserRole            @map("actor_role")
+  area        ChildActivityArea
+  action      ChildActivityAction
+  section     String?
+  requestId   String?             @map("request_id")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@index([childId, actorRole, createdAt])
+  @@index([childId, area, action, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("child_activity_events")
 }
 
 model Anamnesis {
@@ -522,6 +544,22 @@ enum UserRole {
   enterprise
   professional
   therapist
+}
+
+enum ChildActivityArea {
+  CHILD_PROFILE
+  ANAMNESIS
+  REPORT
+}
+
+enum ChildActivityAction {
+  ACCESSED
+  CREATED
+  UPDATED
+  DELETED
+  SUBMITTED
+  VALIDATED
+  REJECTED
 }
 
 enum FamilyRole {

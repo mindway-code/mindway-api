@@ -4,7 +4,7 @@ import {
   createChildService,
   deleteChildService,
   getChildByAccessCodeService,
-  getChildByIdService,
+  openChildProfileService,
   listChildrenService,
   listMyChildrenService,
   updateChildService,
@@ -53,7 +53,7 @@ export async function getChildByIdController(req: Request, res: Response) {
     const requesterRole = req.user!.role;
     const { id } = req.params as { id: string };
 
-    const child = await getChildByIdService({ requesterId, requesterRole, childId: id });
+    const child = await openChildProfileService({ requesterId, requesterRole, childId: id });
     return sendSuccess(res, child);
   } catch (err) {
     return sendError(res, err);

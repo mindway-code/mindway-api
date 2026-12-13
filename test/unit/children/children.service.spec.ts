@@ -13,6 +13,8 @@ const repo = {
   listMyAssociatedChildren: jest.fn<(params: any) => Promise<any>>(),
   updateChild: jest.fn<(id: string, input: any) => Promise<any>>(),
   deleteChild: jest.fn<(id: string) => Promise<any>>(),
+  findAssociationByUserAndChild: jest.fn<(userId: string, childId: string) => Promise<any>>(),
+  createChildActivityEvent: jest.fn<(input: any) => Promise<any>>(),
 };
 
 const codes = {
@@ -44,6 +46,8 @@ const services = makeChildrenServices({
   listMyAssociatedChildren: repo.listMyAssociatedChildren as any,
   updateChild: repo.updateChild as any,
   deleteChild: repo.deleteChild as any,
+  findAssociationByUserAndChild: repo.findAssociationByUserAndChild as any,
+  createChildActivityEvent: repo.createChildActivityEvent as any,
 });
 
 describe("children: services", () => {
@@ -58,6 +62,8 @@ describe("children: services", () => {
     repo.listMyAssociatedChildren.mockReset();
     repo.updateChild.mockReset();
     repo.deleteChild.mockReset();
+    repo.findAssociationByUserAndChild.mockReset();
+    repo.createChildActivityEvent.mockReset();
     codes.generateAccessCode.mockReset();
   });
 
@@ -158,6 +164,18 @@ describe("children: services", () => {
     await expect(
       services.getChildByIdService({ requesterId: "u3", requesterRole: "common" as any, childId: "c1" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN", statusCode: 403 });
+  });
+
+  it("associated professional can open a profile without receiving its access code", async () => {
+    repo.getChildById.mockResolvedValue({ id: "c1", responsibleId: "u1", secondaryResponsibleId: null, name: "Kid" });
+    repo.findAssociationByUserAndChild.mockResolvedValue({ id: "association-1" });
+    repo.createChildActivityEvent.mockResolvedValue({ id: "event-1" });
+
+    const child = await services.openChildProfileService({ requesterId: "p1", requesterRole: "professional" as any, childId: "c1" });
+
+    expect(child).toEqual(expect.objectContaining({ id: "c1" }));
+    expect((child as any).accessCode).toBeUndefined();
+    expect(repo.createChildActivityEvent).toHaveBeenCalledWith({ childId: "c1", actorUserId: "p1", area: "CHILD_PROFILE", action: "ACCESSED", section: "PROFILE" });
   });
 
   it("admin can read any child by id", async () => {

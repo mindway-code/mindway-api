@@ -4,6 +4,8 @@ import { badRequest, conflict, forbidden, notFound } from "../../../../core/erro
 import type { UserRole } from "../../../../utils/crypto/jwt.js";
 import { generateAccessCode } from "../../../../utils/accessCode.js";
 import { findUserById } from "../../../../infra/database/repositories/users.repository.js";
+import { findAssociationByUserAndChild } from "../../../../infra/database/repositories/associationChildren.repository.js";
+import { createChildActivityEvent } from "../../../../infra/database/repositories/childActivity.repository.js";
 import {
   createChild,
   deleteChild,
@@ -42,6 +44,8 @@ export type ChildrenServiceDeps = {
   listMyAssociatedChildren: typeof listMyAssociatedChildren;
   updateChild: typeof updateChild;
   deleteChild: typeof deleteChild;
+  findAssociationByUserAndChild?: typeof findAssociationByUserAndChild;
+  createChildActivityEvent?: typeof createChildActivityEvent;
 };
 
 const CHILDREN_CACHE_TTL_SECONDS = 300;
@@ -121,6 +125,7 @@ export function makeChildrenServices(deps: ChildrenServiceDeps) {
     };
 
     const created = await deps.createChild(input);
+    await deps.createChildActivityEvent?.({ childId: created.id, actorUserId: requesterId, area: "CHILD_PROFILE", action: "CREATED", section: "PROFILE" });
     await invalidateChildrenCache();
 
     return created;
@@ -171,18 +176,23 @@ export function makeChildrenServices(deps: ChildrenServiceDeps) {
     });
   }
 
-  async function getChildByIdService(params: { requesterId: string; requesterRole: UserRole; childId: string }): Promise<ChildWithAccessCodeRecord> {
+  async function getChildByIdService(params: { requesterId: string; requesterRole: UserRole; childId: string }): Promise<ChildRecord | ChildWithAccessCodeRecord> {
     const { requesterId, requesterRole, childId } = params;
     if (!requesterId) throw deps.badRequest("requesterId is required");
     if (!childId) throw deps.badRequest("childId is required");
 
-    if (requesterRole !== "admin" && requesterRole !== "common") throw deps.forbidden();
-
-    const child = (await deps.getChildById(childId, { includeAccessCode: true })) as ChildWithAccessCodeRecord | null;
+    const child = await deps.getChildById(childId);
     if (!child) throw deps.notFound("Child not found");
+    const canManage = canManageChild(requesterRole, requesterId, child);
+    const association = canManage ? null : await deps.findAssociationByUserAndChild?.(requesterId, childId);
+    if (!canManage && !association) throw deps.forbidden();
+    if (!canManage) return child;
+    return (await deps.getChildById(childId, { includeAccessCode: true })) as ChildWithAccessCodeRecord;
+  }
 
-    if (!canManageChild(requesterRole, requesterId, child)) throw deps.forbidden();
-
+  async function openChildProfileService(params: { requesterId: string; requesterRole: UserRole; childId: string }) {
+    const child = await getChildByIdService(params);
+    await deps.createChildActivityEvent?.({ childId: params.childId, actorUserId: params.requesterId, area: "CHILD_PROFILE", action: "ACCESSED", section: "PROFILE" });
     return child;
   }
 
@@ -227,6 +237,7 @@ export function makeChildrenServices(deps: ChildrenServiceDeps) {
     }
 
     const updated = await deps.updateChild(childId, input);
+    await deps.createChildActivityEvent?.({ childId, actorUserId: requesterId, area: "CHILD_PROFILE", action: "UPDATED", section: "PROFILE" });
     await invalidateChildrenCache();
 
     return updated;
@@ -255,6 +266,7 @@ export function makeChildrenServices(deps: ChildrenServiceDeps) {
     listChildrenService,
     listMyChildrenService,
     getChildByIdService,
+    openChildProfileService,
     getChildByAccessCodeService,
     updateChildService,
     deleteChildService,
@@ -278,6 +290,8 @@ const defaultDeps: ChildrenServiceDeps = {
   listMyAssociatedChildren,
   updateChild,
   deleteChild,
+  findAssociationByUserAndChild,
+  createChildActivityEvent,
 };
 
 export const {
@@ -285,6 +299,7 @@ export const {
   listChildrenService,
   listMyChildrenService,
   getChildByIdService,
+  openChildProfileService,
   getChildByAccessCodeService,
   updateChildService,
   deleteChildService,
@@ -295,6 +310,7 @@ export default {
   listChildrenService,
   listMyChildrenService,
   getChildByIdService,
+  openChildProfileService,
   getChildByAccessCodeService,
   updateChildService,
   deleteChildService,

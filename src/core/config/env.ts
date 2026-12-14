@@ -3,6 +3,7 @@ import { z } from "zod";
 const appEnvironments = ["dev", "prod"] as const;
 const optionalUrl = z.union([z.string().url(), z.literal("")]).optional().default("");
 const optionalEmail = z.union([z.string().email(), z.literal("")]).optional().default("");
+const booleanEnv = z.enum(["true", "false"]).transform((value) => value === "true");
 
 function databaseHost(value: string) {
   try {
@@ -45,7 +46,8 @@ const envSchema = z
     JWT_REFRESH_EXPIRES_IN: z.string().default("30d"),
 
     COOKIE_NAME: z.string().default("refresh_token"),
-    COOKIE_SECURE: z.coerce.boolean().default(false),
+    COOKIE_SECURE: booleanEnv.default("false"),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     COOKIE_DOMAIN: z.string().optional().default(""),
     COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).default("lax"),
     COOKIE_PATH: z.string().default("/"),

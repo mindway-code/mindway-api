@@ -1,0 +1,42 @@
+# This file lives at the root of the standalone mindway-api Git repository.
+services:
+  - type: web
+    name: mindway-api
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: MFA_ISSUER
+        value: MINDWAY
+      - key: MFA_TOTP_ENCRYPTION_KEY
+        sync: false
+      - key: MFA_TOTP_ENCRYPTION_KEY_VERSION
+        value: '1'
+      - key: MFA_RECOVERY_CODE_PEPPER
+        generateValue: true

@@ -49,4 +49,4 @@ COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
 
 EXPOSE 3333
 
-CMD ["npm", "start"]
+CMD ["sh", "-c", "npm run db:migrate:prod && exec npm start"]

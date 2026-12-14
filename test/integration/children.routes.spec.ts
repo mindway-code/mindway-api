@@ -15,6 +15,7 @@ const auth = {
 };
 
 const childrenService = {
+  openChildProfileService: jest.fn(),
   createChildService: jest.fn<(...args: any[]) => any>(),
   listChildrenService: jest.fn(),
   listMyChildrenService: jest.fn(),

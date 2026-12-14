@@ -1,5 +1,4 @@
 import { Router } from "express";
-import authRateLimiter from "../../core/middlewares/rateLimit.middleware.js";
 import { sendSuccess } from "../../utils/response.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/users/users.routes.js";
@@ -35,7 +34,7 @@ v1Routes.use(childrenRoutes);
 v1Routes.use(anamnesisRoutes);
 v1Routes.use(reportsChildrenRoutes);
 
-v1Routes.get('/health', authRateLimiter,
+v1Routes.get('/health',
   (_req, res) => {
     const data = {};
     const message = "Server Ok";

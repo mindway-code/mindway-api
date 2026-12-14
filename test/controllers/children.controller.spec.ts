@@ -2,6 +2,7 @@ import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { mockReq, mockRes } from "../helpers/express.js";
 
 const childrenService = {
+  openChildProfileService: jest.fn<(input: any) => Promise<any>>(),
   createChildService: jest.fn<(input: any) => Promise<any>>(),
   listChildrenService: jest.fn<(input: any) => Promise<any>>(),
   listMyChildrenService: jest.fn<(input: any) => Promise<any>>(),

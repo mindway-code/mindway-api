@@ -2,6 +2,10 @@
 
 Node.js (Express) REST API for Mindway, built with TypeScript, Prisma (PostgreSQL), JWT auth (access token) + refresh tokens stored in an HTTP-only cookie, and a modular `v1` route structure.
 
+## Render deployment
+
+See [Render settings and required environment](docs/render-deployment.md). The root `render.yaml` configures Docker deployment after CI checks pass.
+
 ## First Setup
 
 ### 1. Requirements

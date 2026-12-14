@@ -8,9 +8,11 @@ import { corsOptions } from "../../core/config/cors.js";
 import { errorHandler } from "../../utils/response.js";
 import { v1Routes } from "../../api/v1/v1.routes.js";
 import { openApiRoutes } from "../../openapi/openapi.routes.js";
+import { env } from "../../core/config/env.js";
 
 export function createApp() {
 	const app = express();
+  if (env.TRUST_PROXY_HOPS > 0) app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 
 	app.use(helmet());

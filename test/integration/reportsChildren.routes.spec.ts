@@ -35,6 +35,11 @@ jest.unstable_mockModule("../../src/core/middlewares/rateLimit.middleware.js", (
 jest.unstable_mockModule("../../src/utils/crypto/jwt.js", () => jwt);
 jest.unstable_mockModule("../../src/core/middlewares/requireStepUp.middleware.js", () => stepUp);
 jest.unstable_mockModule("../../src/api/v1/modules/reportsChildren/reportsChildren.service.js", () => service);
+const recordActivity = jest.fn<(...args: any[]) => Promise<unknown>>().mockResolvedValue({});
+jest.unstable_mockModule("../../src/infra/database/repositories/childActivity.repository.js", () => ({
+  createChildActivityEvent: recordActivity,
+  listChildActivityEvents: jest.fn(),
+}));
 const { createApp } = await import("../../src/infra/http/app.js");
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -46,7 +51,7 @@ describe("integration: report revision routes", () => {
     jest.clearAllMocks();
     service.listReportsByChildService.mockResolvedValue({ items: [], meta: { pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 } } });
     for (const name of ["createReportForChildService", "getReportByIdService", "updateReportService", "submitReportService", "createNextRevisionService", "rejectReportService"] as const) {
-      service[name].mockResolvedValue({ id });
+      service[name].mockResolvedValue({ id, childId });
     }
     service.listRevisionHistoryService.mockResolvedValue([]);
     service.deleteReportService.mockResolvedValue({ id });
@@ -71,6 +76,7 @@ describe("integration: report revision routes", () => {
   it("exposes every validated lifecycle transition", async () => {
     await request(createApp()).get(`/api/reports-children/child/${childId}`).set(auth).expect(200);
     await request(createApp()).post(`/api/reports-children/child/${childId}`).set(auth).send({ title: "Draft" }).expect(200);
+    expect(recordActivity).toHaveBeenCalledWith(expect.objectContaining({ childId, actorUserId: "user-1", area: "REPORT", action: "CREATED" }));
     await request(createApp()).get(`/api/reports-children/${id}`).set(auth).expect(200);
     await request(createApp()).get(`/api/reports-children/${id}/revisions`).set(auth).expect(200);
     await request(createApp()).patch(`/api/reports-children/${id}/draft`).set(auth).send({ title: "Changed" }).expect(200);

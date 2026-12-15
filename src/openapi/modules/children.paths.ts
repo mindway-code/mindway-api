@@ -83,7 +83,7 @@ export const childrenPaths: OpenApiPaths = {
     },
   },
   "/association-children": {
-    get: { tags: ["Children"], summary: "Association child route sanity check", responses: { "200": successResponse(), ...errorResponses } },
+    get: { tags: ["Children"], summary: "List the authenticated user's child connections", security: bearerSecurity, responses: { "200": successResponse(), ...errorResponses } },
     post: {
       tags: ["Children"],
       summary: "Associate authenticated user to a child by access code",
@@ -94,6 +94,15 @@ export const childrenPaths: OpenApiPaths = {
         properties: { accessCode: { type: "string", minLength: 6, maxLength: 10 } },
       }),
       responses: { "200": successResponse("Child associated"), ...errorResponses },
+    },
+  },
+  "/association-children/{childId}": {
+    delete: {
+      tags: ["Children"], summary: "Remove only the authenticated user's connection to a child",
+      description: "Idempotent. Does not delete the child, reports, history, or responsibility relationships.",
+      security: bearerSecurity,
+      parameters: [{ name: "childId", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: { "200": successResponse("Child disconnected"), ...errorResponses },
     },
   },
   "/reports-children/child/{childId}": {

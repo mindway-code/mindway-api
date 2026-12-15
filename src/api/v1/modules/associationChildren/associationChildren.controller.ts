@@ -1,6 +1,16 @@
 import type { Request, Response } from "express";
 import { sendError, sendSuccess } from "../../../../utils/response.js";
-import { associateByAccessCodeService } from "./associationChildren.service.js";
+import { associateByAccessCodeService, listOwnConnectionsService, disconnectChildService } from "./associationChildren.service.js";
+
+export async function listOwnConnectionsController(req: Request, res: Response) {
+  try { return sendSuccess(res, await listOwnConnectionsService(req.user!.id)); }
+  catch (err) { return sendError(res, err); }
+}
+
+export async function disconnectChildController(req: Request, res: Response) {
+  try { return sendSuccess(res, await disconnectChildService({ requesterId: req.user!.id, childId: req.params.childId! }), "Child disconnected"); }
+  catch (err) { return sendError(res, err); }
+}
 
 export async function associateByAccessCodeController(req: Request, res: Response) {
   try {

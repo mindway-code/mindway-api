@@ -3,6 +3,8 @@ import { invalidateCachePatterns } from "../../../../utils/cache.js";
 import { getChildByAccessCodeWithAccessCode } from "../../../../infra/database/repositories/children.repository.js";
 import {
   createAssociationChild,
+  listOwnChildAssociations,
+  deleteOwnChildAssociation,
   findAssociationByUserAndChild,
 } from "../../../../infra/database/repositories/associationChildren.repository.js";
 import type {
@@ -18,6 +20,8 @@ export type AssociationChildrenServiceDeps = {
   getChildByAccessCodeWithAccessCode: typeof getChildByAccessCodeWithAccessCode;
   findAssociationByUserAndChild: typeof findAssociationByUserAndChild;
   createAssociationChild: typeof createAssociationChild;
+  listOwnChildAssociations: typeof listOwnChildAssociations;
+  deleteOwnChildAssociation: typeof deleteOwnChildAssociation;
 };
 
 function isUniqueConstraintError(err: unknown): boolean {
@@ -66,7 +70,20 @@ export function makeAssociationChildrenServices(deps: AssociationChildrenService
     }
   }
 
-  return { associateByAccessCodeService };
+  async function listOwnConnectionsService(requesterId: string) {
+    if (!requesterId) throw deps.badRequest("requesterId is required");
+    return deps.listOwnChildAssociations(requesterId);
+  }
+
+  async function disconnectChildService(params: { requesterId: string; childId: string }) {
+    if (!params.requesterId) throw deps.badRequest("requesterId is required");
+    // Only remove the caller's association. Child ownership and authored reports stay intact.
+    await deps.deleteOwnChildAssociation(params.requesterId, params.childId);
+    await invalidateAssociationChildrenCache();
+    return { childId: params.childId };
+  }
+
+  return { associateByAccessCodeService, listOwnConnectionsService, disconnectChildService };
 }
 
 const defaultDeps: AssociationChildrenServiceDeps = {
@@ -75,8 +92,10 @@ const defaultDeps: AssociationChildrenServiceDeps = {
   getChildByAccessCodeWithAccessCode,
   findAssociationByUserAndChild,
   createAssociationChild,
+  listOwnChildAssociations,
+  deleteOwnChildAssociation,
 };
 
-export const { associateByAccessCodeService } = makeAssociationChildrenServices(defaultDeps);
+export const { associateByAccessCodeService, listOwnConnectionsService, disconnectChildService } = makeAssociationChildrenServices(defaultDeps);
 
 export default { associateByAccessCodeService };

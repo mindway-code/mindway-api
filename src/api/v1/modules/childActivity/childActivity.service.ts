@@ -2,6 +2,7 @@ import { forbidden, notFound } from "../../../../core/errors/httpError.js";
 import { pagination } from "../../../../utils/pagination.js";
 import { getChildById } from "../../../../infra/database/repositories/children.repository.js";
 import { listChildActivityEvents } from "../../../../infra/database/repositories/childActivity.repository.js";
+import { findAssociationByUserAndChild } from "../../../../infra/database/repositories/associationChildren.repository.js";
 import type { UserRole } from "../../../../utils/crypto/jwt.js";
 import type { ChildActivityFilters } from "./childActivity.types.js";
 
@@ -10,6 +11,7 @@ export type ChildActivityServiceDeps = {
   notFound: typeof notFound;
   pagination: typeof pagination;
   getChildById: typeof getChildById;
+  findAssociationByUserAndChild: typeof findAssociationByUserAndChild;
   listChildActivityEvents: typeof listChildActivityEvents;
 };
 
@@ -25,7 +27,9 @@ async function listChildActivityService(params: {
   const child = await deps.getChildById(params.childId);
   if (!child) throw deps.notFound("Child not found");
   const isResponsible = child.responsibleId === params.requesterId || child.secondaryResponsibleId === params.requesterId;
-  if (params.requesterRole !== "admin" && !isResponsible) throw deps.forbidden();
+  const hasDirectAccess = params.requesterRole === "admin" || isResponsible;
+  const association = hasDirectAccess ? null : await deps.findAssociationByUserAndChild(params.requesterId, params.childId);
+  if (!hasDirectAccess && !association) throw deps.forbidden();
   const { page, pageSize, skip, take } = deps.pagination(params.pageRaw, params.pageSizeRaw);
   const result = await deps.listChildActivityEvents({ childId: params.childId, skip, take, filters: params.filters });
   return { ...result, meta: { pagination: { page, pageSize, total: result.total, totalPages: Math.max(1, Math.ceil(result.total / pageSize)) } } };
@@ -33,4 +37,4 @@ async function listChildActivityService(params: {
 return { listChildActivityService };
 }
 
-export const { listChildActivityService } = makeChildActivityServices({ forbidden, notFound, pagination, getChildById, listChildActivityEvents });
+export const { listChildActivityService } = makeChildActivityServices({ forbidden, notFound, pagination, getChildById, findAssociationByUserAndChild, listChildActivityEvents });
